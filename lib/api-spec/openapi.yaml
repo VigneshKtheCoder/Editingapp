@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI-powered photo and video editor API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: projects
+    description: Editing projects
+  - name: media
+    description: Media assets (photos, videos, audio)
+  - name: clips
+    description: Timeline clips within a project
+  - name: effects
+    description: Visual effects and presets
+  - name: ai
+    description: AI assistant and natural language editing
+  - name: exports
+    description: Export jobs
+  - name: dashboard
+    description: Summary and activity feeds
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +37,493 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Projects ────────────────────────────────────────────────────────────────
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [photo, video, all]
+          description: Filter by project type
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a project by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdate"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/duplicate:
+    post:
+      operationId: duplicateProject
+      tags: [projects]
+      summary: Duplicate a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Duplicated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  # ─── Media ───────────────────────────────────────────────────────────────────
+  /media:
+    get:
+      operationId: listMedia
+      tags: [media]
+      summary: List media assets
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: integer
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [photo, video, audio]
+      responses:
+        "200":
+          description: List of media assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MediaAsset"
+    post:
+      operationId: createMedia
+      tags: [media]
+      summary: Register a media asset (after upload)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaInput"
+      responses:
+        "201":
+          description: Created media asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaAsset"
+
+  /media/{id}:
+    get:
+      operationId: getMedia
+      tags: [media]
+      summary: Get media asset by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Media asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaAsset"
+    delete:
+      operationId: deleteMedia
+      tags: [media]
+      summary: Delete a media asset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Clips ───────────────────────────────────────────────────────────────────
+  /projects/{id}/clips:
+    get:
+      operationId: listClips
+      tags: [clips]
+      summary: List clips in a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of clips
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Clip"
+    post:
+      operationId: createClip
+      tags: [clips]
+      summary: Add a clip to a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClipInput"
+      responses:
+        "201":
+          description: Created clip
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Clip"
+
+  /clips/{id}:
+    patch:
+      operationId: updateClip
+      tags: [clips]
+      summary: Update a clip (position, trim, effects)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClipUpdate"
+      responses:
+        "200":
+          description: Updated clip
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Clip"
+    delete:
+      operationId: deleteClip
+      tags: [clips]
+      summary: Remove a clip
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Effects ─────────────────────────────────────────────────────────────────
+  /effects:
+    get:
+      operationId: listEffects
+      tags: [effects]
+      summary: List all available effects and presets
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [color, transition, filter, motion, text, audio, all]
+      responses:
+        "200":
+          description: List of effects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Effect"
+
+  /clips/{id}/effects:
+    post:
+      operationId: applyEffect
+      tags: [effects]
+      summary: Apply an effect to a clip
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EffectApplication"
+      responses:
+        "200":
+          description: Updated clip with effect
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Clip"
+
+  # ─── AI ──────────────────────────────────────────────────────────────────────
+  /projects/{id}/ai/prompt:
+    post:
+      operationId: applyAiPrompt
+      tags: [ai]
+      summary: Apply a natural language edit prompt to a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiPromptInput"
+      responses:
+        "200":
+          description: AI edit result with applied operations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiPromptResult"
+
+  /projects/{id}/ai/chat:
+    get:
+      operationId: listChatMessages
+      tags: [ai]
+      summary: Get AI chat history for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendChatMessage
+      tags: [ai]
+      summary: Send a message to the AI assistant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageInput"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  /projects/{id}/ai/suggestions:
+    get:
+      operationId: getAiSuggestions
+      tags: [ai]
+      summary: Get AI-generated improvement suggestions for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Suggestions list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiSuggestion"
+
+  # ─── Exports ─────────────────────────────────────────────────────────────────
+  /projects/{id}/exports:
+    post:
+      operationId: createExport
+      tags: [exports]
+      summary: Start an export job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportInput"
+      responses:
+        "201":
+          description: Export job started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportJob"
+
+  /exports/{id}:
+    get:
+      operationId: getExport
+      tags: [exports]
+      summary: Get export job status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Export job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportJob"
+
+  # ─── Dashboard ───────────────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get workspace summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent project activity
+      responses:
+        "200":
+          description: Recent activity items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +531,548 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ─── Project schemas ───────────────────────────────────────────────────────
+    Project:
+      type: object
+      required: [id, name, type, duration, thumbnailUrl, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [photo, video]
+        duration:
+          type: ["number", "null"]
+          description: Duration in seconds (for video projects)
+        thumbnailUrl:
+          type: ["string", "null"]
+        resolution:
+          type: ["string", "null"]
+          description: e.g. "1920x1080"
+        fps:
+          type: ["number", "null"]
+        clipCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ProjectDetail:
+      type: object
+      required: [id, name, type, createdAt, updatedAt, clips, chatMessages]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [photo, video]
+        duration:
+          type: ["number", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        resolution:
+          type: ["string", "null"]
+        fps:
+          type: ["number", "null"]
+        settings:
+          type: object
+          additionalProperties: true
+        clips:
+          type: array
+          items:
+            $ref: "#/components/schemas/Clip"
+        chatMessages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ProjectInput:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          enum: [photo, video]
+        resolution:
+          type: string
+          default: "1920x1080"
+        fps:
+          type: number
+          default: 30
+
+    ProjectUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        thumbnailUrl:
+          type: string
+        settings:
+          type: object
+          additionalProperties: true
+
+    # ─── Media schemas ─────────────────────────────────────────────────────────
+    MediaAsset:
+      type: object
+      required: [id, name, type, url, size, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [photo, video, audio]
+        url:
+          type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        duration:
+          type: ["number", "null"]
+        width:
+          type: ["integer", "null"]
+        height:
+          type: ["integer", "null"]
+        size:
+          type: integer
+          description: File size in bytes
+        mimeType:
+          type: string
+        createdAt:
+          type: string
+
+    MediaInput:
+      type: object
+      required: [name, type, url, size, mimeType]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [photo, video, audio]
+        url:
+          type: string
+        thumbnailUrl:
+          type: string
+        duration:
+          type: number
+        width:
+          type: integer
+        height:
+          type: integer
+        size:
+          type: integer
+        mimeType:
+          type: string
+        projectId:
+          type: integer
+
+    # ─── Clip schemas ──────────────────────────────────────────────────────────
+    Clip:
+      type: object
+      required: [id, projectId, trackIndex, startTime, endTime, type, order, effects, keyframes]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        mediaId:
+          type: ["integer", "null"]
+        trackIndex:
+          type: integer
+          description: Which track (layer) this clip is on
+        startTime:
+          type: number
+          description: Start position on timeline in seconds
+        endTime:
+          type: number
+          description: End position on timeline in seconds
+        trimStart:
+          type: number
+          description: Trim from start of source in seconds
+        trimEnd:
+          type: number
+          description: Trim from end of source in seconds
+        type:
+          type: string
+          enum: [video, photo, audio, text, transition]
+        order:
+          type: integer
+        label:
+          type: ["string", "null"]
+        mediaUrl:
+          type: ["string", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        colorGrade:
+          type: object
+          additionalProperties: true
+          description: Non-destructive color grading parameters
+        transform:
+          type: object
+          additionalProperties: true
+          description: Position, scale, rotation
+        textContent:
+          type: ["string", "null"]
+        textStyle:
+          type: object
+          additionalProperties: true
+        effects:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppliedEffect"
+        keyframes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Keyframe"
+        opacity:
+          type: number
+          minimum: 0
+          maximum: 1
+        blendMode:
+          type: ["string", "null"]
+        muted:
+          type: boolean
+        volume:
+          type: number
+
+    ClipInput:
+      type: object
+      required: [trackIndex, startTime, endTime, type]
+      properties:
+        mediaId:
+          type: integer
+        trackIndex:
+          type: integer
+        startTime:
+          type: number
+        endTime:
+          type: number
+        trimStart:
+          type: number
+        trimEnd:
+          type: number
+        type:
+          type: string
+          enum: [video, photo, audio, text, transition]
+        label:
+          type: string
+        mediaUrl:
+          type: string
+        textContent:
+          type: string
+        textStyle:
+          type: object
+          additionalProperties: true
+        opacity:
+          type: number
+        volume:
+          type: number
+
+    ClipUpdate:
+      type: object
+      properties:
+        trackIndex:
+          type: integer
+        startTime:
+          type: number
+        endTime:
+          type: number
+        trimStart:
+          type: number
+        trimEnd:
+          type: number
+        label:
+          type: string
+        colorGrade:
+          type: object
+          additionalProperties: true
+        transform:
+          type: object
+          additionalProperties: true
+        textContent:
+          type: string
+        textStyle:
+          type: object
+          additionalProperties: true
+        opacity:
+          type: number
+        blendMode:
+          type: string
+        muted:
+          type: boolean
+        volume:
+          type: number
+        keyframes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Keyframe"
+
+    # ─── Effects schemas ───────────────────────────────────────────────────────
+    Effect:
+      type: object
+      required: [id, name, category, description]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [color, transition, filter, motion, text, audio]
+        description:
+          type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        params:
+          type: array
+          items:
+            $ref: "#/components/schemas/EffectParam"
+
+    EffectParam:
+      type: object
+      required: [key, label, type]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum: [number, string, color, boolean]
+        min:
+          type: ["number", "null"]
+        max:
+          type: ["number", "null"]
+        default:
+          type: object
+          additionalProperties: true
+
+    AppliedEffect:
+      type: object
+      required: [effectId, params]
+      properties:
+        effectId:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+        enabled:
+          type: boolean
+
+    EffectApplication:
+      type: object
+      required: [effectId]
+      properties:
+        effectId:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+
+    # ─── Keyframe schemas ──────────────────────────────────────────────────────
+    Keyframe:
+      type: object
+      required: [time, property, value]
+      properties:
+        time:
+          type: number
+          description: Time in seconds relative to clip start
+        property:
+          type: string
+          description: e.g. "opacity", "scale", "x", "y"
+        value:
+          type: number
+        easing:
+          type: string
+          enum: [linear, ease-in, ease-out, ease-in-out, bounce]
+
+    # ─── AI schemas ────────────────────────────────────────────────────────────
+    AiPromptInput:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Natural language editing instruction
+        targetClipId:
+          type: ["integer", "null"]
+          description: Apply to specific clip, or null for whole project
+
+    AiPromptResult:
+      type: object
+      required: [success, explanation, appliedOperations]
+      properties:
+        success:
+          type: boolean
+        explanation:
+          type: string
+          description: Human-readable description of what was changed
+        appliedOperations:
+          type: array
+          items:
+            $ref: "#/components/schemas/EditOperation"
+        updatedClips:
+          type: array
+          items:
+            $ref: "#/components/schemas/Clip"
+
+    EditOperation:
+      type: object
+      required: [type, description]
+      properties:
+        type:
+          type: string
+          enum: [colorGrade, effect, trim, speed, text, transition, audio, transform]
+        description:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+
+    ChatMessage:
+      type: object
+      required: [id, role, content, createdAt]
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        editOperations:
+          type: array
+          items:
+            $ref: "#/components/schemas/EditOperation"
+        createdAt:
+          type: string
+
+    ChatMessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+        applyEdits:
+          type: boolean
+          default: false
+
+    AiSuggestion:
+      type: object
+      required: [id, title, description, category]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+          enum: [color, pacing, audio, composition, text, effects]
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    # ─── Export schemas ────────────────────────────────────────────────────────
+    ExportInput:
+      type: object
+      required: [format]
+      properties:
+        format:
+          type: string
+          enum: [mp4, mov, gif, webm, png, jpg]
+        quality:
+          type: string
+          enum: [low, medium, high, lossless]
+          default: high
+        resolution:
+          type: string
+        fps:
+          type: number
+
+    ExportJob:
+      type: object
+      required: [id, projectId, status, format, createdAt]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        status:
+          type: string
+          enum: [queued, processing, complete, failed]
+        format:
+          type: string
+        quality:
+          type: string
+        progress:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        downloadUrl:
+          type: ["string", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+
+    # ─── Dashboard schemas ─────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      required: [totalProjects, videoProjects, photoProjects, totalMediaAssets, recentExports]
+      properties:
+        totalProjects:
+          type: integer
+        videoProjects:
+          type: integer
+        photoProjects:
+          type: integer
+        totalMediaAssets:
+          type: integer
+        totalStorageUsed:
+          type: integer
+          description: Bytes used
+        recentExports:
+          type: integer
+        aiEditsThisWeek:
+          type: integer
+
+    ActivityItem:
+      type: object
+      required: [id, type, description, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [project_created, project_edited, media_uploaded, export_complete, ai_edit]
+        description:
+          type: string
+        projectId:
+          type: ["integer", "null"]
+        projectName:
+          type: ["string", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
